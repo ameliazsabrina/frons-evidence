@@ -1,0 +1,17 @@
+{
+  "name": "be",
+  "scripts": {
+    "dev": "bun run --hot src/index.ts",
+    "build": "bun build src/index.ts --outdir=./dist",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "hono": "^4.9.8",
+    "openai": "^4.63.0",
+    "zod": "^3.22.4",
+    "@supabase/supabase-js": "^2.39.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}
