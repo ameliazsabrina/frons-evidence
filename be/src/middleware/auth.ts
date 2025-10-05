@@ -7,7 +7,6 @@ export interface AuthUser {
   full_name?: string;
 }
 
-// Extend Hono context to include user
 declare module 'hono' {
   interface ContextVariableMap {
     user: AuthUser;
@@ -22,7 +21,6 @@ export class AuthMiddleware {
     this.db = DatabaseService.getInstance();
   }
 
-  // Extract JWT token from Authorization header
   private extractToken(authHeader: string | undefined): string | null {
     if (!authHeader) return null;
 
@@ -34,8 +32,7 @@ export class AuthMiddleware {
     return parts[1];
   }
 
-  // Middleware for optional authentication
-  async optionalAuth(c: Context, next: Next) {
+  optionalAuth = async (c: Context, next: Next) => {
     const authHeader = c.req.header('Authorization');
     const token = this.extractToken(authHeader);
 
@@ -52,15 +49,13 @@ export class AuthMiddleware {
         }
       } catch (error) {
         console.error('Token verification failed:', error);
-        // Continue without authentication for optional auth
       }
     }
 
     await next();
-  }
+  };
 
-  // Middleware for required authentication
-  async requireAuth(c: Context, next: Next) {
+  requireAuth = async (c: Context, next: Next) => {
     const authHeader = c.req.header('Authorization');
     const token = this.extractToken(authHeader);
 
@@ -86,22 +81,18 @@ export class AuthMiddleware {
       console.error('Authentication failed:', error);
       return c.json({ error: 'Authentication failed' }, 401);
     }
-  }
+  };
 
-  // Get user ID from context or return default
   getUserId(c: Context): string {
     const userId = c.get('userId');
     if (userId) return userId;
 
-    // Fallback for backward compatibility
-    return '00000000-0000-0000-0000-000000000000';
+    return '31';
   }
 
-  // Check if user is authenticated
   isAuthenticated(c: Context): boolean {
     return !!c.get('userId');
   }
 }
 
-// Create singleton instance
 export const authMiddleware = new AuthMiddleware();

@@ -33,7 +33,7 @@ export class ConversationService {
       const { data, error } = await this.db.getAdminClient()
         .from('conversations')
         .insert({
-          user_id: userId,
+          user_id: parseInt(userId),
           title,
         })
         .select()
@@ -43,7 +43,7 @@ export class ConversationService {
 
       return {
         id: data.id,
-        user_id: data.user_id,
+        user_id: data.user_id.toString(),
         title: data.title,
         message_count: 0,
         last_message_at: data.created_at,
@@ -59,7 +59,7 @@ export class ConversationService {
   async getConversation(conversationId: string, userId: string): Promise<Conversation | null> {
     try {
       const { data, error } = await this.db.getAdminClient()
-        .rpc('get_conversations_with_message_count', { p_user_id: userId })
+        .rpc('get_conversations_with_message_count', { p_user_id: parseInt(userId) })
         .eq('id', conversationId)
         .single();
 
@@ -78,7 +78,7 @@ export class ConversationService {
   async getUserConversations(userId: string, limit: number = 50): Promise<Conversation[]> {
     try {
       const { data, error } = await this.db.getAdminClient()
-        .rpc('get_conversations_with_message_count', { p_user_id: userId });
+        .rpc('get_conversations_with_message_count', { p_user_id: parseInt(userId) });
 
       if (error) throw error;
 
@@ -95,7 +95,7 @@ export class ConversationService {
         .from('conversations')
         .update({ title })
         .eq('id', conversationId)
-        .eq('user_id', userId);
+        .eq('user_id', parseInt(userId));
 
       if (error) throw error;
       return true;
@@ -111,7 +111,7 @@ export class ConversationService {
         .from('conversations')
         .delete()
         .eq('id', conversationId)
-        .eq('user_id', userId);
+        .eq('user_id', parseInt(userId));
 
       if (error) throw error;
       return true;
@@ -164,7 +164,6 @@ export class ConversationService {
     limit: number = 100
   ): Promise<ConversationMessage[]> {
     try {
-      // First verify the user owns this conversation
       const conversation = await this.getConversation(conversationId, userId);
       if (!conversation) {
         throw new Error('Conversation not found or access denied');
@@ -199,14 +198,13 @@ export class ConversationService {
       const { data, error } = await this.db.getAdminClient()
         .from('conversations')
         .select('*')
-        .eq('user_id', userId)
+        .eq('user_id', parseInt(userId))
         .ilike('title', `%${query}%`)
         .order('updated_at', { ascending: false })
         .limit(limit);
 
       if (error) throw error;
 
-      // Convert to Conversation format with message count
       const conversations = await Promise.all(
         (data || []).map(async (conv) => {
           const { data: msgData } = await this.db.getAdminClient()
@@ -216,7 +214,7 @@ export class ConversationService {
 
           return {
             id: conv.id,
-            user_id: conv.user_id,
+            user_id: conv.user_id.toString(),
             title: conv.title,
             message_count: msgData?.length || 0,
             last_message_at: conv.updated_at,
@@ -233,7 +231,6 @@ export class ConversationService {
     }
   }
 
-  // Convert ChatMessage to ConversationMessage format
   async addChatMessage(
     conversationId: string,
     message: ChatMessage,
@@ -244,11 +241,10 @@ export class ConversationService {
       message.role,
       message.content,
       model,
-      0 // tokens will be calculated separately
+      0 
     );
   }
 
-  // Get messages in ChatMessage format for API compatibility
   async getChatMessages(conversationId: string, userId: string): Promise<ChatMessage[]> {
     const messages = await this.getConversationMessages(conversationId, userId);
 

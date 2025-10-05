@@ -6,7 +6,6 @@ import { creditRequestSchema, addCreditsSchema } from "../schemas/chat";
 const credits = new Hono();
 const creditService = new CreditService();
 
-// Apply optional auth middleware to all credit routes
 credits.use('*', authMiddleware.optionalAuth);
 
 credits.get("/", async (c) => {
@@ -124,7 +123,6 @@ credits.get("/pricing", async (c) => {
   });
 });
 
-// Get usage history
 credits.get("/usage", async (c) => {
   try {
     const userId = authMiddleware.getUserId(c);
@@ -146,7 +144,6 @@ credits.get("/usage", async (c) => {
   }
 });
 
-// Get credit transactions
 credits.get("/transactions", async (c) => {
   try {
     const userId = authMiddleware.getUserId(c);

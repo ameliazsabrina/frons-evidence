@@ -22,8 +22,7 @@ export function initializeChatServices(openaiApiKey: string) {
   databaseService = DatabaseService.getInstance();
 }
 
-// Apply optional auth middleware to all chat routes
-chat.use('*', authMiddleware.optionalAuth);
+chat.use("*", authMiddleware.optionalAuth);
 
 chat.post("/", async (c) => {
   try {
@@ -40,76 +39,71 @@ chat.post("/", async (c) => {
     const body = await c.req.json();
     const validatedData = chatRequestSchema.parse(body);
 
-    // Get user ID from auth or use provided user_id for backward compatibility
     const userId = authMiddleware.getUserId(c) || validatedData.user_id;
 
-    // Check credits
     const creditInfo = await creditService.getCreditInfoLegacy(userId);
     if (creditInfo.credits_remaining <= 0) {
       return c.json({ error: "Insufficient credits" }, 402);
     }
 
-    // Handle conversation
     let conversationId = validatedData.conversation_id;
     let conversation = null;
 
     if (conversationId) {
-      // Get existing conversation
-      conversation = await conversationService.getConversation(conversationId, userId);
+      conversation = await conversationService.getConversation(
+        conversationId,
+        userId
+      );
       if (!conversation) {
         return c.json({ error: "Conversation not found" }, 404);
       }
     } else {
-      // Create new conversation
       conversation = await conversationService.createConversation(
         userId,
-        validatedData.message.slice(0, 50) + (validatedData.message.length > 50 ? '...' : '')
+        validatedData.message.slice(0, 50) +
+          (validatedData.message.length > 50 ? "..." : "")
       );
       conversationId = conversation.id;
     }
 
-    // Get conversation history for context
-    const conversationMessages = await conversationService.getChatMessages(conversationId, userId);
+    const conversationMessages = await conversationService.getChatMessages(
+      conversationId,
+      userId
+    );
 
-    // Build messages array with context
     const messages = [
       {
         role: "system" as const,
         content:
           "You are FronsAI, a helpful AI research assistant. You help users with research tasks, writing, data analysis, and academic work. Be concise, accurate, and helpful.",
       },
-      // Add conversation history (excluding system messages)
       ...conversationMessages
-        .filter(msg => msg.role !== 'system')
-        .slice(-10) // Limit to last 10 messages for context
-        .map(msg => ({
-          role: msg.role as 'user' | 'assistant',
+        .filter((msg) => msg.role !== "system")
+        .slice(-10)
+        .map((msg) => ({
+          role: msg.role as "user" | "assistant",
           content: msg.content,
         })),
-      // Add current message
       {
         role: "user" as const,
         content: validatedData.message,
       },
     ];
 
-    // Save user message to database
     const userMessage = await conversationService.addMessage(
       conversationId,
-      'user',
+      "user",
       validatedData.message,
       undefined,
       0
     );
 
-    // Generate AI response
     const aiResponse = await aiService.generateChatCompletion(messages, {
       model: validatedData.model,
       max_tokens: validatedData.max_tokens,
       temperature: validatedData.temperature,
     });
 
-    // Calculate and deduct credits
     const tokenCost = creditService.calculateTokenCost(
       aiResponse.usage?.total_tokens || 0
     );
@@ -119,10 +113,9 @@ chat.post("/", async (c) => {
       creditDeducted = await creditService.deductCredits(
         userId,
         tokenCost,
-        'AI chat completion'
+        "AI chat completion"
       );
     } else {
-      // For legacy users without auth
       const legacyCreditInfo = await creditService.getCreditInfoLegacy(userId);
       if (legacyCreditInfo.credits_remaining < tokenCost) {
         creditDeducted = false;
@@ -133,22 +126,20 @@ chat.post("/", async (c) => {
       return c.json({ error: "Insufficient credits for this request" }, 402);
     }
 
-    // Save assistant message to database
     const assistantMessage = await conversationService.addMessage(
       conversationId,
-      'assistant',
+      "assistant",
       aiResponse.content,
       validatedData.model,
       aiResponse.usage?.total_tokens || 0
     );
 
-    // Log usage for analytics
     if (authMiddleware.isAuthenticated(c)) {
       await creditService.logUsage(
         userId,
         conversationId,
         assistantMessage.id,
-        validatedData.model || 'gpt-3.5-turbo',
+        validatedData.model || "gpt-3.5-turbo",
         aiResponse.usage?.prompt_tokens || 0,
         aiResponse.usage?.completion_tokens || 0,
         aiResponse.usage?.total_tokens || 0,
@@ -173,7 +164,6 @@ chat.post("/", async (c) => {
       model: aiResponse.model,
     };
 
-    // Get updated credit info
     const updatedCreditInfo = await creditService.getCreditInfoLegacy(userId);
 
     return c.json({
@@ -271,13 +261,15 @@ chat.post("/stream", async (c) => {
   }
 });
 
-// Get user's conversations
 chat.get("/conversations", async (c) => {
   try {
     const userId = authMiddleware.getUserId(c);
-    const limit = parseInt(c.req.query('limit') || '50');
+    const limit = parseInt(c.req.query("limit") || "50");
 
-    const conversations = await conversationService.getUserConversations(userId, limit);
+    const conversations = await conversationService.getUserConversations(
+      userId,
+      limit
+    );
 
     return c.json({
       success: true,
@@ -289,18 +281,23 @@ chat.get("/conversations", async (c) => {
   }
 });
 
-// Get specific conversation with messages
 chat.get("/conversations/:id", async (c) => {
   try {
-    const conversationId = c.req.param('id');
+    const conversationId = c.req.param("id");
     const userId = authMiddleware.getUserId(c);
 
-    const conversation = await conversationService.getConversation(conversationId, userId);
+    const conversation = await conversationService.getConversation(
+      conversationId,
+      userId
+    );
     if (!conversation) {
       return c.json({ error: "Conversation not found" }, 404);
     }
 
-    const messages = await conversationService.getChatMessages(conversationId, userId);
+    const messages = await conversationService.getChatMessages(
+      conversationId,
+      userId
+    );
 
     return c.json({
       success: true,
@@ -315,10 +312,9 @@ chat.get("/conversations/:id", async (c) => {
   }
 });
 
-// Update conversation title
 chat.patch("/conversations/:id", async (c) => {
   try {
-    const conversationId = c.req.param('id');
+    const conversationId = c.req.param("id");
     const userId = authMiddleware.getUserId(c);
     const body = await c.req.json();
 
@@ -346,13 +342,15 @@ chat.patch("/conversations/:id", async (c) => {
   }
 });
 
-// Delete conversation
 chat.delete("/conversations/:id", async (c) => {
   try {
-    const conversationId = c.req.param('id');
+    const conversationId = c.req.param("id");
     const userId = authMiddleware.getUserId(c);
 
-    const success = await conversationService.deleteConversation(conversationId, userId);
+    const success = await conversationService.deleteConversation(
+      conversationId,
+      userId
+    );
 
     if (!success) {
       return c.json({ error: "Failed to delete conversation" }, 500);
@@ -368,18 +366,21 @@ chat.delete("/conversations/:id", async (c) => {
   }
 });
 
-// Search conversations
 chat.get("/conversations/search", async (c) => {
   try {
     const userId = authMiddleware.getUserId(c);
-    const query = c.req.query('q');
-    const limit = parseInt(c.req.query('limit') || '20');
+    const query = c.req.query("q");
+    const limit = parseInt(c.req.query("limit") || "20");
 
     if (!query) {
       return c.json({ error: "Search query is required" }, 400);
     }
 
-    const conversations = await conversationService.searchConversations(userId, query, limit);
+    const conversations = await conversationService.searchConversations(
+      userId,
+      query,
+      limit
+    );
 
     return c.json({
       success: true,

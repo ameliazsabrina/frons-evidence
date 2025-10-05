@@ -35,39 +35,37 @@ app.get("/health", (c) => {
   });
 });
 
-// Initialize environment variables
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY || Bun.env.OPENAI_API_KEY;
 const SUPABASE_URL = process.env.SUPABASE_URL || Bun.env.SUPABASE_URL;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || Bun.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_SERVICE_ROLE_KEY =
+  process.env.SUPABASE_SERVICE_ROLE_KEY || Bun.env.SUPABASE_SERVICE_ROLE_KEY;
 
-// Initialize services
 async function initializeServices() {
   try {
-    // Initialize database
     if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
       const db = DatabaseService.getInstance();
       await db.initialize();
-      console.log("✅ Database initialized successfully");
+      console.log("Database initialized successfully");
     } else {
-      console.warn("⚠️  Supabase configuration not found, running without database");
+      console.warn(
+        "Supabase configuration not found, running without database"
+      );
       console.warn("   Chat history and user management will be limited");
     }
 
-    // Initialize AI services
     if (!OPENAI_API_KEY) {
-      console.warn("⚠️  OPENAI_API_KEY not found in environment variables");
+      console.warn("OPENAI_API_KEY not found in environment variables");
       console.warn("   Please set your OpenAI API key to enable AI features");
     } else {
       initializeChatServices(OPENAI_API_KEY);
-      console.log("✅ AI services initialized successfully");
+      console.log("AI services initialized successfully");
     }
   } catch (error) {
-    console.error("❌ Service initialization failed:", error);
+    console.error("Service initialization failed:", error);
     process.exit(1);
   }
 }
 
-// Initialize services on startup
 initializeServices();
 
 app.route("/chat", chat);
@@ -75,7 +73,7 @@ app.route("/credits", credits);
 
 app.get("/docs", (c) => {
   return c.json({
-    title: "FronsAI Backend API Documentation",
+    title: "Frons Evidence Backend API Documentation",
     version: "2.0.0",
     description: "AI Research Assistant with Supabase integration",
     authentication: {
@@ -86,7 +84,8 @@ app.get("/docs", (c) => {
     endpoints: {
       chat: {
         "POST /chat": {
-          description: "Generate AI chat response with conversation persistence",
+          description:
+            "Generate AI chat response with conversation persistence",
           auth: "Optional",
           body: {
             message: "string (required)",
@@ -217,8 +216,7 @@ app.notFound((c) => {
 
 const port = Number(process.env.PORT || Bun.env.PORT || 8080);
 
-console.log(`🚀 FronsAI Backend starting on port ${port}`);
-console.log(`📚 API Documentation: http://localhost:${port}/docs`);
+console.log(`Frons Evidence Backend starting on port ${port}`);
 
 export default {
   port,
